@@ -170,7 +170,14 @@
       }
 
       async function encrypt(password, plaintext) {
-        const iv = crypto.getRandomValues(new Uint8Array(16));
+        /** NIST specifically recommends 96-bit IVs for GCM in SP 800-38D.
+         * Passing a 16-byte IV through GHASH does not provide any additional
+         * security or randomness; in fact, the mathematical properties of GHASH
+         * mean that in very rare edge cases, different non-96-bit IVs could
+         * theoretically result in the same internal 128-bit block, causing an IV
+         * collision which is catastrophic for GCM's security.
+         */
+        const iv = crypto.getRandomValues(new Uint8Array(12));
         const salt = crypto.getRandomValues(new Uint8Array(16));
 
         let keyMaterial = await getKeyMaterial(password);
@@ -383,7 +390,7 @@
           let plaintext = (new TextEncoder()).encode(dom.in.value);
           if (files[0]) {
             plaintext = await new Promise(res => {
-              reader = new FileReader();
+              const reader = new FileReader();
               reader.onload = (e) => res(e.target.result);
               reader.readAsArrayBuffer(files[0]);
             });
@@ -399,7 +406,9 @@
               base64FromBuffer(encryptedBuffer),
             ];
 
-            dom.store.textContent = JSON.stringify(encryptData);
+            dom.store.textContent = JSON.stringify(encryptData)
+              .replace(/</g, '\\u003c')
+              .replace(/>/g, '\\u003e');
             document.querySelectorAll("[hidden]").forEach(el => el.removeAttribute("hidden"));
 
             // Capture HTML
