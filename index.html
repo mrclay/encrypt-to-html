@@ -394,6 +394,13 @@
 
           // Encryption
           const files = dom.file.files;
+          if (!state.isMsg && !files[0]) {
+            setState({
+              alertMsg: "File not specified",
+              alertType: "warning",
+            });
+            return;
+          }
 
           setState({
             input: dom.in.value,
